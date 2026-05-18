@@ -18,6 +18,7 @@ Useful Info:
 #include "U8g2_for_Adafruit_GFX.h"
 
 #include "Tic-Tac-Toe.hpp"
+#include "TicTacToeAI.hpp"
 
 
 #define   	TFT_CS    			4
@@ -41,7 +42,13 @@ const int pinsToInitiate[pinsToInitiateSIZE] = {TFT_CS, TFT_DC, TFT_RST};
 Adafruit_ILI9341 display(TFT_CS, TFT_DC, TFT_RST);
 Adafruit_FT6206 touchController = Adafruit_FT6206();
 
-TicTacToe game;
+TicTacToe* game;
+TicTacToeAI* AI;
+bool AI_Enabled;
+bool AI_Turn = false;
+
+bool screenTouched;
+bool screenTouchedPrevLoop = false;
 
 
 // Function prototypes
@@ -50,6 +57,7 @@ void drawCircle(const int row, const int col);
 void drawLines();
 void drawX(const int row, const int col);
 void initiatePins(const int pins[], const int size);
+void printDebugInfo();
 
 
 // Setup + loop ------------------------------------------------------------
@@ -75,55 +83,97 @@ void setup() {
 
 	drawLines();
 
-	// Initiate the tic-tac-toe game
-	game = TicTacToe();
+	// Initiate the tic-tac-toe game and the AI
+	// Decide whether or not AI is enabled
+	game = new TicTacToe();
+	AI = new TicTacToeAI(game, Mark(Symbol::O));
+	AI_Enabled = true;
+
+	// Seed the number generator with random noise from analog pin
+	randomSeed(analogRead(0));
 }
 
+int counter;
+int row, col;
+int x, y;
+
+int loopCounter = 0;
+
 void loop() {
+	// printDebugInfo();
+
 	if (touchController.touched()) {
 		TS_Point point = touchController.getPoint();
 
 		// By default, the FT6206's origin is the lower right corner of the ILI9341
 		// Remap the coordinates to move it to the upper left corner
-		int x = map(point.x, 0, SCREEN_WIDTH, SCREEN_WIDTH, 0);
-		int y = map(point.y, 0, SCREEN_HEIGHT, SCREEN_HEIGHT, 0);
+		x = map(point.x, 0, SCREEN_WIDTH, SCREEN_WIDTH, 0);
+		y = map(point.y, 0, SCREEN_HEIGHT, SCREEN_HEIGHT, 0);
+		
+		counter = 0;
 
-		if (!game.isDone()) {
-			int counter = 0;
-			int row, col;
+		while (x > (TILE_SIDE_LENGTH * (counter + 1)) + (LINE_WIDTH * counter)) {
+			counter++;
+		}
 
-			// Determine which column was tapped
-			while (!((x >= (TILE_SIDE_LENGTH + LINE_WIDTH) * counter) && (x <= (TILE_SIDE_LENGTH * (counter + 1) + LINE_WIDTH * counter)))) {
-				counter++;
-			}
+		col = counter;
+		counter = 0;
 
-			col = counter;
-			counter = 0;
+		while (y > (TILE_SIDE_LENGTH * (counter + 1)) + (LINE_WIDTH * counter)) {
+			counter++;
+		}
 
-			// Determine which row was tapped
-			while (!((y >= (TILE_SIDE_LENGTH + LINE_WIDTH) * counter) && (y <= (TILE_SIDE_LENGTH * (counter + 1) + LINE_WIDTH * counter)))) {
-				counter++;
-			}
+		row = counter;
+	}
 
-			row = counter;
-
+	if (touchController.touched()) {
+		if (!game->isDone()) {
 			// If valid tile is pressed, make the move
 			if (row < 3 && col < 3) {
-				Serial.print("Row: ");
-				Serial.print(row);
-				Serial.println();
-				Serial.print("Column: ");
-				Serial.print(col);
-				Serial.println();
+				// If move is successfully made, redraw the board and change turn to AI if AI is enabled
+				if (game->makeMove(row, col)) {
+					drawBoard(game->getBoard());
 
-				game.makeMove(row, col);
-				drawBoard(game.getBoard());
+					// Serial.print("Player move: ");
+					// Serial.print("Row: ");
+					// Serial.print(row);
+					// Serial.print(", Column: ");
+					// Serial.println(col);
+					
+					if (AI_Enabled) {
+						AI->removeMove(row, col);
+						AI->printAvailableMoves();
+						AI_Turn = true;
+					}
+				}
 			}
 		} else {
 			Serial.println("game done");
 		}
-
 	}
+
+	if (AI_Turn) {
+		// Generate random number between 1 and size of AI's availableMoves vector
+		int randomNum = random(1, AI->getAvailableMoves() + 1);
+
+		Serial.print("AI move: ");
+		Serial.println(randomNum);
+
+		AI->makeMove(randomNum);
+		drawBoard(game->getBoard());
+
+		Serial.println("AI move completed");
+		AI->printAvailableMoves();
+
+		AI_Turn = false;
+	}
+
+	// Serial.print("X: ");
+	// Serial.print(x);
+	// Serial.print(", Y: ");
+	// Serial.println(y);
+
+	delay(10);
 }
 
 // Other functions ------------------------------------------------------------
@@ -168,4 +218,13 @@ void initiatePins(const int pins[], const int size) {
 	for (int i = 0; i < size; i++) {
 		pinMode(pins[i], OUTPUT);
 	}
+}
+
+void printDebugInfo() {
+	Serial.print("AI_Turn: ");
+	Serial.print(AI_Turn);
+	Serial.print(", screenTouched: ");
+	Serial.print(screenTouched);
+	Serial.print(", screenTouchedPrevLoop: ");
+	Serial.println(screenTouchedPrevLoop);
 }

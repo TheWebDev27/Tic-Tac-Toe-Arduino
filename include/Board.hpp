@@ -18,4 +18,7 @@ class Board {
         int getNumMarks() const;
 
         bool checkWin(Mark& markCheck) const;
+
+        // Overloaded ==
+        bool operator == (Board& rhs);
 };

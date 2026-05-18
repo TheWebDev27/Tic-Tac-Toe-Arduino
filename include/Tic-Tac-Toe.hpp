@@ -21,12 +21,13 @@ class TicTacToe {
         Mark turnMark;
         Mark winner;
 
+        
     public:
         TicTacToe();
         ~TicTacToe();
 
         bool isDone() const;
-        void makeMove(const int row, const int column);
+        bool makeMove(const int row, const int column);
 
         Board* getBoard() const;
 

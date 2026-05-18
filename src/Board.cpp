@@ -87,3 +87,13 @@ bool Board::checkWin(Mark& markCheck) const {
     // At this point, no one has won yet
     return false;
 }
+
+bool Board::operator == (Board& rhs) {
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (getMark(i, j) != rhs.getMark(i, j)) return false;
+        }
+    }
+
+    return true;
+} 

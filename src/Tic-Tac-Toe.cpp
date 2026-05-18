@@ -14,9 +14,10 @@ bool TicTacToe::isDone() const {
 }
 
 // Since we are using touchscreen, no input validation needed
-void TicTacToe::makeMove(const int row, const int col) {
+// Returns true if the move was successfully made
+bool TicTacToe::makeMove(const int row, const int col) {
     // Make sure that the slot is empty
-    if (board->getMark(row, col).getSymbol() != Symbol::EMPTY) return;
+    if (board->getMark(row, col).getSymbol() != Symbol::EMPTY) return false;
 
     board->setMark(row, col, turnMark);
 
@@ -34,6 +35,8 @@ void TicTacToe::makeMove(const int row, const int col) {
     } else {
         turnMark.setSymbol(Symbol::X);
     }
+
+    return true;
 }
 
 Board* TicTacToe::getBoard() const {
